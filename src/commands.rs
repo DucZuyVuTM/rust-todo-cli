@@ -5,7 +5,7 @@ use clap::{Parser, Subcommand};
 #[command(about = "Ứng dụng quản lý Todo siêu tốc", long_about = None)]
 pub struct Cli {
     #[command(subcommand)]
-    command: Commands,
+    pub command: Commands,
 }
 
 #[derive(Subcommand)]
@@ -23,7 +23,5 @@ pub enum Commands {
         rename: Option<String>,
     },
     // Xóa một Todo theo tên
-    Delete {
-        name: String,
-    },
+    Delete,
 }

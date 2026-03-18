@@ -1,27 +1,66 @@
 mod todo_item;
 mod todo_list;
+mod commands;
 
 use std::io::{self, Write};
-use todo_list::TodoList;
+use clap::Parser;
+use commands::{Cli, Commands};
+
+fn input(prompt: &str) -> String {
+    print!("{}", prompt);
+    io::stdout().flush().unwrap();
+    let mut result = String::new();
+    io::stdin().read_line(&mut result).expect("Lỗi đọc");
+    result.trim().to_string()
+}
 
 fn main() {
-    let mut todo_list = TodoList::new();
-    let mut input = String::new();
+    let cli = Cli::parse();
+    let filename = "tasks.json";
+    
+    let mut todo_list = todo_list::TodoList::load_from_file(filename);
 
-    loop {
-        print!("Enter a new todo item (or 'exit' to quit): ");
-        io::stdout().flush().unwrap();
-        input.clear();
-        io::stdin().read_line(&mut input).unwrap();
-        let input = input.trim();
-
-        if input.eq_ignore_ascii_case("exit") {
-            break;
+    match &cli.command {
+        Commands::Create => {
+            println!("--- Chế độ tạo Todo (Gõ 'exit' để thoát) ---");
+            loop {
+                let task = input("Nhập tên công việc: ");
+                if task == "exit" { break; }
+                todo_list.add_item(task);
+                println!("✅ Đã thêm!");
+            }
         }
 
-        if !input.is_empty() {
-            todo_list.add_item(input.to_string());
-            println!("Added: {}", input);
+        Commands::Read => {
+            println!("--- Danh sách Todo ---");
+            for (i, item) in todo_list.items.iter().enumerate() {
+                let status = if item.completed { "[v]" } else { "[ ]" };
+                println!("{}. {} {}", i + 1, status, item.name);
+            }
         }
+
+        Commands::Update { name, toggle_check, rename } => {
+            if let Some(item) = todo_list.items.iter_mut().find(|i| i.name == *name) {
+                if *toggle_check { item.completed = !item.completed; }
+                if let Some(new_name) = rename { item.name = new_name.clone(); }
+                println!("✅ Đã cập nhật '{}'", name);
+            } else {
+                println!("❌ Không tìm thấy công việc tên: {}", name);
+            }
+        }
+
+        Commands::Delete => {
+            println!("--- Chế độ xóa Todo (Gõ 'exit' để thoát) ---");
+            loop {
+                let task = input("Nhập tên công việc: ");
+                if task == "exit" { break; }
+                todo_list.items.retain(|i| i.name != task);
+                println!("🗑️ Đã xóa '{}' (nếu tồn tại)", task);
+            }
+        }
+    }
+
+    if !matches!(cli.command, Commands::Read) {
+        todo_list.save_to_file(filename);
     }
 }
