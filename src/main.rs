@@ -5,6 +5,7 @@ mod commands;
 use std::io::{self, Write};
 use clap::Parser;
 use commands::{Cli, Commands};
+use colored::*;
 
 fn input(prompt: &str) -> String {
     print!("{}", prompt);
@@ -32,10 +33,24 @@ fn main() {
         }
 
         Commands::Read => {
-            println!("--- Danh sách Todo ---");
+            println!("{}", "--- Danh sách Todo ---".cyan().bold());
+            
+            if todo_list.items.is_empty() {
+                println!("{}", "Danh sách đang trống!".yellow());
+            }
+
             for (i, item) in todo_list.items.iter().enumerate() {
-                let status = if item.completed { "[v]" } else { "[ ]" };
-                println!("{}. {} {}", i + 1, status, item.name);
+                let index = (i + 1).to_string().bright_black();
+                
+                if item.completed {
+                    let status = "[v]".green().bold();
+                    let name = item.name.green();
+                    println!("{}. {} {}", index, status, name);
+                } else {
+                    let status = "[ ]".red().bold();
+                    let name = item.name.white();
+                    println!("{}. {} {}", index, status, name);
+                }
             }
         }
 
